@@ -1,6 +1,7 @@
 import {
   system, BlockPermutation,
   AIR_ID, FIRE_ID, RESPAWN_ANCHOR_ID, CRYSTAL_POWER, ANCHOR_POWER,
+  ANTI_CRYSTAL_BLOCK_ID,
   PATCH_ANCHOR_NATIVE_BREAK_CHECK_RADIUS, PATCH_ANCHOR_NATIVE_BREAK_MIN_CHANGED_BLOCKS,
   PATCH_ANCHOR_FORCE_FALLBACK, PATCH_ANCHOR_BLOCK_BREAK_RADIUS, PATCH_ANCHOR_FIRE_PLACE_CHANCE,
   PATCH_CRYSTAL_BLOCK_BREAK_RADIUS, PATCH_CRYSTAL_NATIVE_BREAK_CHECK_RADIUS,
@@ -41,6 +42,8 @@ export async function patchEnsureMobGriefingEnabled(dimension) {
 export async function setBlockIdWithFallback(dimension, location, blockId, mode = "replace") {
   const block = getBlock(dimension, location);
   if (block?.typeId === "minecraft:bedrock") return false;
+  // [AntiCrystal] 破壊不能ブロックはいかなるパスでも上書きしない（岩盤と同扱い）
+  if (block?.typeId === ANTI_CRYSTAL_BLOCK_ID) return false;
   if (mode === "keep" && block && !isAirBlock(block)) return false;
   if (block) { try { block.setPermutation(BlockPermutation.resolve(blockId)); return true; } catch {} }
   const command = `setblock ${quoteCoord(location.x)} ${quoteCoord(location.y)} ${quoteCoord(location.z)} ${blockId} ${mode}`;

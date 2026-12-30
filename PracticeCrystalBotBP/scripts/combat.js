@@ -1337,6 +1337,20 @@ function hasInflightSlowfallArrowForTarget(target) {
   return false;
 }
 
+// [0.10.1] 被弾イベント側の低速落下フォールバック。
+// Bot が発射して pendingBowArrows に登録した「低速落下の矢」だけを対象にする。
+// これがないと、プレイヤーやスケルトンが撃った通常の矢でも低速落下が付いてしまう。
+export function applySlowFallingOnArrowHit(projectile, target, bot, config) {
+  try {
+    if (!projectile || projectile.typeId !== "minecraft:arrow") return false;
+    const entry = pendingBowArrows.get(String(projectile.id));
+    if (!entry || !entry.slowfall || entry.applied) return false;
+    if (!target?.isValid || String(entry.targetId) !== String(target.id)) return false;
+    entry.applied = true;
+    return applySlowFallingToTarget(target, bot, config, "arrowHitEvent");
+  } catch { return false; }
+}
+
 // [0.8.0] 弓・クロスボウ構え中は毎tick必ず武器を手に持ち、相手の方を正確にロックオンし続ける
 function startRangedDrawTracker(bot, target, config, weaponId, drawTicks) {
   const runtime = getRuntime(config.uid);
@@ -1667,7 +1681,14 @@ function trackBowArrow(bot, arrow, target, config, initialVel, slowfall = true) 
             applySlowFallingToTarget(liveTarget, bot, config, "bow/crossbow");
           }
         }
-        pendingBowArrows.delete(String(arrow.id));
+        // entityHurt 側のフォールバックが同じtickで照合できるよう、数tickだけ entry を残す。
+        // 照合は実際に命中した矢のIDで行うため、別の矢や剣のダメージには反応しない。
+        entry.retiredTicks = Number(entry.retiredTicks ?? 0) + 1;
+        if (entry.retiredTicks <= 2) {
+          system.runTimeout(step, 1);
+        } else {
+          pendingBowArrows.delete(String(arrow.id));
+        }
         return;
       }
       entry.ticks++;

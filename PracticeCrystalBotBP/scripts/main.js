@@ -41,8 +41,8 @@ import {
   handleSwordCombo, handleCrystalCombo, handleAnchorCombo,
   chooseBestExplosiveAction, handleSimThreatDefense, handleSimCrossbowAttack, handleSimShieldGuard, handleAxeShieldBreak,
   handleBowAttack, handleElytraMaceDive, handleBedCombo, noteTargetHurt,
-  abortElytraMaceDive, handleAirborneTargetLandingTrap, applySlowFallingToTarget,
-  isTargetSlowFallingHighUp,
+  abortElytraMaceDive, handleAirborneTargetLandingTrap,
+  applySlowFallingOnArrowHit, isTargetSlowFallingHighUp,
 } from "./combat.js";
 import { trySurroundTarget } from "./tactics.js";
 import { registerChainSpeedTracking, sendChainStats } from "./chain_speed.js";
@@ -419,14 +419,16 @@ function onEntityHurt(event) {
   const entity = event.hurtEntity;
   // [B-4] 全エンティティの被弾tickを記録（i-frame明けジャスト起爆の判断用）
   noteTargetHurt(entity);
-  // [0.8.0] ターゲットが矢(projectile)で被弾した際にも確実に低速落下(Slow Falling)を付与
+  // [0.8.0] 低速落下の矢がターゲットに命中した際のフォールバック（通常の矢は対象外）
   try {
     const cause = event.damageSource?.cause ?? "";
     const proj = event.damageSource?.damagingProjectile;
     const attacker = event.damageSource?.damagingEntity;
     if (entity && entity.typeId === "minecraft:player" && !isSimBot(entity)) {
       if (cause === "projectile" || proj?.typeId === "minecraft:arrow") {
-        applySlowFallingToTarget(entity, attacker, attacker ? botConfigs[getBotUid(attacker)] : undefined, "arrowHitEvent");
+        // Bot の低速落下の矢（pendingBowArrows 登録済み）だけを対象にする。
+        // 通常の矢（プレイヤー/スケルトン/他アドオン）では低速落下を付与しない。
+        applySlowFallingOnArrowHit(proj, entity, attacker, attacker ? botConfigs[getBotUid(attacker)] : undefined);
       }
     }
   } catch {}

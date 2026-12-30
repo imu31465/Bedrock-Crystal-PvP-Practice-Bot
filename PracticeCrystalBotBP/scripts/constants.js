@@ -474,10 +474,16 @@ export const PATCH_ARMOR_DEFENSE_VALUES = {
   "minecraft:netherite_boots": 3,
 };
 
+// [AntiCrystal] Anti-Crystアドオンの破壊不能ブロック。
+// destructible_by_explosion/mining = false だが、Bot側のフォールバック破壊・採掘は
+// エンジン設定を無視してAPIで直接置換するため、ここで明示的に保護する。
+export const ANTI_CRYSTAL_BLOCK_ID = "fortress:anti_crystal_block";
+
 export const PATCH_EXPLOSION_PRESERVE_IDS = new Set([
   AIR_ID, OBSIDIAN_ID, "minecraft:crying_obsidian", "minecraft:bedrock",
   "minecraft:respawn_anchor", "minecraft:reinforced_deepslate",
   "minecraft:barrier", "minecraft:end_portal_frame", "minecraft:end_portal",
+  ANTI_CRYSTAL_BLOCK_ID,
 ]);
 
 export const PATCH_DIFFICULTY_PRESETS = {
@@ -520,10 +526,10 @@ export const PATCH_DIFFICULTY_PRESETS = {
     pearlFollow: true, airLandingCrystal: true,
     unbreakableEquipment: true,
     ignoreSelfDamage: true, tickInterval: 1,
-    // [0.9.1] hard はデバッグログを最初からON にしておく（固まり等の内部挙動を
-    // ユーザー操作なしで追跡できるようにする）。scan/totem/loadout/inventory は
-    // ノイズ過多のためOFF。出力を抑えたい場合は設定メニューから個別にOFF可能。
-    debug: { enabled: true, movement: true, scan: false, combat: true, health: true, totem: false, loadout: false, inventory: false },
+    // [fix] hard でもデバッグログはデフォルトOFF（チャットが埋まるため）。
+    // 必要な時だけ設定メニューの「[Debug] 全体のログ」でONにする。
+    // カテゴリ側はONのまま残し、全体トグル1つで一括制御できるようにする。
+    debug: { enabled: false, movement: true, scan: false, combat: true, health: true, totem: false, loadout: false, inventory: false },
   },
 };
 

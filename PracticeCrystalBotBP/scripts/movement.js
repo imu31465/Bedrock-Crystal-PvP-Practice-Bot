@@ -846,6 +846,10 @@ function moveTryMineBlock(bot, config, direction, targetLocation) {
   system.runTimeout(() => {
     try {
       if (!isEntityUsable(bot)) return;
+      // [AntiCrystal] 選択〜実行の遅延中に破壊不能ブロックに変わった可能性を考慮し、
+      // 実行直前にもう一度保護対象を除外する
+      const execBlock = getBlock(bot.dimension, blockLocation);
+      if (execBlock && PATCH_EXPLOSION_PRESERVE_IDS.has(execBlock.typeId)) return;
       patchRunDimensionCommandNoThrow(bot.dimension,
         `setblock ${quoteCoord(blockLocation.x)} ${quoteCoord(blockLocation.y)} ${quoteCoord(blockLocation.z)} air destroy`);
       selectBestSword(bot);
